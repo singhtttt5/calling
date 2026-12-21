@@ -113,6 +113,24 @@ class DialerActivity : Activity() {
         bindViews()
         applyDialIntent(intent)
         applyPairingIntent(intent)
+        requestStartupPermissions()
+    }
+
+    private fun requestStartupPermissions() {
+        val needed = mutableListOf(
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.CAMERA,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            needed += Manifest.permission.POST_NOTIFICATIONS
+        }
+        val missing = needed.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) {
+            requestPermissions(missing.toTypedArray(), 9001)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -122,6 +140,24 @@ class DialerActivity : Activity() {
         fillAdvancedFields()
         applyDialIntent(intent)
         applyPairingIntent(intent)
+        requestStartupPermissions()
+    }
+
+    private fun requestStartupPermissions() {
+        val needed = mutableListOf(
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.CAMERA,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            needed += Manifest.permission.POST_NOTIFICATIONS
+        }
+        val missing = needed.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) {
+            requestPermissions(missing.toTypedArray(), 9001)
+        }
     }
 
     override fun onResume() {
