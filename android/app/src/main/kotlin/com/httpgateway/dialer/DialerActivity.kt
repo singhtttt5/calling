@@ -223,7 +223,7 @@ class DialerActivity : Activity() {
         stepBattery.render(
             done = exempt,
             statusText = if (exempt) {
-                "Allowed. On Vivo, also set Battery, then Background power consumption, to Allow for OpenLine."
+                "Allowed. On Vivo, also set Battery, then Background power consumption, to Allow for AirSupport."
             } else {
                 "Without this the phone drops off the gateway after a few minutes."
             },
@@ -240,7 +240,7 @@ class DialerActivity : Activity() {
             @Suppress("BatteryLife")
             Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
         }
-        runCatching { startActivity(intent) }.onFailure { toast("Open Settings, then Apps, then OpenLine, then Battery") }
+        runCatching { startActivity(intent) }.onFailure { toast("Open Settings, then Apps, then AirSupport, then Battery") }
     }
 
     private fun renderServerStep(config: GatewayConfig, host: String) {
@@ -303,7 +303,7 @@ class DialerActivity : Activity() {
             .setTitle("Connect to a Wi-Fi network")
             .setMessage(
                 (if (wifiOn) "Wi-Fi is on, but the phone isn't connected to a network yet. " else "") +
-                    "OpenLine starts its call-audio helper through Android's Wireless debugging, which only " +
+                    "AirSupport starts its call-audio helper through Android's Wireless debugging, which only " +
                     "runs while the phone is connected to a Wi-Fi network. Join any network for a moment " +
                     "(a hotspot from another phone works too). After that, calls work on mobile data " +
                     "until the phone restarts.",
@@ -415,7 +415,7 @@ class DialerActivity : Activity() {
         GmsBarcodeScanning.getClient(this, options).startScan()
             .addOnSuccessListener { barcode ->
                 val invite = barcode.rawValue?.let(GatewayPairing::parse)
-                if (invite == null) toast("That QR code isn't from an OpenLine console") else pairWith(invite)
+                if (invite == null) toast("That QR code isn't from an AirSupport console") else pairWith(invite)
             }
             .addOnFailureListener { toast("Scanner unavailable: ${it.message}") }
     }

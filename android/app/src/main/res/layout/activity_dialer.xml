@@ -19,7 +19,7 @@
             style="@style/Gw.Title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="OpenLine" />
+            android:text="AirSupport" />
 
         <LinearLayout
             android:layout_width="match_parent"

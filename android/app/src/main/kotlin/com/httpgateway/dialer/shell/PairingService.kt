@@ -114,7 +114,7 @@ class PairingService : Service() {
 
     private fun builder(text: String) = Notification.Builder(this, CHANNEL_ID)
         .setSmallIcon(android.R.drawable.stat_sys_phone_call)
-        .setContentTitle("OpenLine setup")
+        .setContentTitle("AirSupport setup")
         .setContentText(text)
         .setStyle(Notification.BigTextStyle().bigText(text))
         .setOnlyAlertOnce(false)

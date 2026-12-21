@@ -36,7 +36,7 @@ class GatewayConnectionService : Service() {
     private fun buildNotification(): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "OpenLine connection", NotificationManager.IMPORTANCE_MIN).apply {
+            NotificationChannel(CHANNEL_ID, "AirSupport connection", NotificationManager.IMPORTANCE_MIN).apply {
                 description = "Shown while the phone stays connected to your gateway."
                 setShowBadge(false)
             },
