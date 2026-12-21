@@ -65,6 +65,14 @@ object CallAudioBridge {
 
     fun onCallEnded(callId: String) {
         val context = appContext ?: return
-        worker.execute { ShellClient(context).stop(callId) }
+        worker.execute {
+            runCatching { ShellClient(context).stop(callId) }
+            Thread.sleep(250)
+            // Reset shell server after every call so Android 15 AudioFlinger never mutes call #2+
+            runCatching { ShellClient(context).exit() }
+            Thread.sleep(350)
+            val result = ShellLauncher.ensureRunning(context.applicationContext)
+            Log.i(TAG, "post-call shell server reset -> $result")
+        }
     }
 }
