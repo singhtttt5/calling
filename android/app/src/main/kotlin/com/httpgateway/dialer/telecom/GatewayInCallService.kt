@@ -3,6 +3,7 @@ package com.httpgateway.dialer.telecom
 import android.content.Intent
 import android.os.Build
 import android.telecom.Call
+import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.util.Log
 import com.httpgateway.dialer.InCallActivity
@@ -59,10 +60,10 @@ class GatewayInCallService : InCallService() {
     private fun syncCallAudio(callId: String, call: Call) {
         when (CallRegistry.androidState(call)) {
             Call.STATE_ACTIVE -> {
-                val routed = runCatching { enterBackgroundAudioProcessing(call) }
-                    .onFailure { Log.w(TAG, "background audio processing refused for $callId", it) }
-                    .isSuccess
-                if (!routed) CallAudioBridge.onCallActive(callId)
+                // Xiaomi HyperOS Speakerphone + MIC test mode: keep speaker active instead of background audio processing
+                runCatching { setAudioRoute(CallAudioState.ROUTE_SPEAKER) }
+                    .onFailure { Log.w(TAG, "setAudioRoute(SPEAKER) failed for $callId", it) }
+                CallAudioBridge.onCallActive(callId)
             }
             Call.STATE_AUDIO_PROCESSING -> CallAudioBridge.onCallActive(callId)
             Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> CallAudioBridge.onCallEnded(callId)

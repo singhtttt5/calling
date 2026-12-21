@@ -164,8 +164,9 @@ class CallAudioEngine(private val context: Context?) {
                 AudioFormat.ENCODING_PCM_16BIT,
             )
             val sources = listOf(
+                MediaRecorder.AudioSource.MIC to "MIC",
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION to "VOICE_COMMUNICATION",
                 MediaRecorder.AudioSource.VOICE_DOWNLINK to "VOICE_DOWNLINK",
-                MediaRecorder.AudioSource.VOICE_CALL to "VOICE_CALL",
             )
             for ((src, label) in sources) {
                 val builder = AudioRecord.Builder()
