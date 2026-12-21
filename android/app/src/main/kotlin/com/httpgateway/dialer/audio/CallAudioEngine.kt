@@ -163,17 +163,24 @@ class CallAudioEngine(private val context: Context?) {
                 AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT,
             )
-            val builder = AudioRecord.Builder()
-                .setAudioSource(MediaRecorder.AudioSource.VOICE_DOWNLINK)
-                .setAudioFormat(pcmFormat(AudioFormat.CHANNEL_IN_MONO))
-                .setBufferSizeInBytes(maxOf(minBuf, MediaStream.FRAME_BYTES) * 4)
-            if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setContext(context)
-            val record = builder.build()
-            check(record.state == AudioRecord.STATE_INITIALIZED) {
-                record.release()
-                "VOICE_DOWNLINK capture unavailable"
+            val sources = listOf(
+                MediaRecorder.AudioSource.VOICE_CALL to "VOICE_CALL",
+                MediaRecorder.AudioSource.VOICE_DOWNLINK to "VOICE_DOWNLINK",
+            )
+            for ((src, label) in sources) {
+                val builder = AudioRecord.Builder()
+                    .setAudioSource(src)
+                    .setAudioFormat(pcmFormat(AudioFormat.CHANNEL_IN_MONO))
+                    .setBufferSizeInBytes(maxOf(minBuf, MediaStream.FRAME_BYTES) * 4)
+                if (context != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setContext(context)
+                val record = runCatching { builder.build() }.getOrNull()
+                if (record != null && record.state == AudioRecord.STATE_INITIALIZED) {
+                    Log.i(TAG, "AudioRecord initialized with source=$label")
+                    return record
+                }
+                record?.release()
             }
-            return record
+            throw IllegalStateException("Neither VOICE_CALL nor VOICE_DOWNLINK capture available")
         }
 
         private fun buildTrack(): AudioTrack {
