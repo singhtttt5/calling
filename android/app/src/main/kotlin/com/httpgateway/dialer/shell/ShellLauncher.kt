@@ -46,8 +46,19 @@ object ShellLauncher {
     /** Ensures the shell server is running (re-enabling Wireless debugging if allowed). */
     /** Serialized: concurrent launches would kill each other's server (`pkill`) and race for the port. */
     @Synchronized
-    fun ensureRunning(context: Context): Result =
-        launch(context).also { if (it != Result.Running) Log.w(TAG, "shell server not running: $it") }
+    fun ensureRunning(context: Context): Result {
+        var last: Result = Result.Failed("unknown")
+        repeat(3) { attempt ->
+            last = launch(context)
+            if (last == Result.Running || last == Result.PairingRequired || last == Result.NeedsWifi) {
+                return last
+            }
+            Log.w(TAG, "shell server attempt ${attempt + 1}/3 failed: $last")
+            if (attempt < 2) Thread.sleep(700)
+        }
+        Log.w(TAG, "shell server not running after 3 attempts: $last")
+        return last
+    }
 
     private fun launch(context: Context): Result {
         val client = ShellClient(context)
@@ -68,7 +79,7 @@ object ShellLauncher {
             grantSelfPermissions(adb)
             client.exit() // a stale server from an older install still holds the port
             shell(adb, launchCommand(context, client))
-            repeat(30) {
+            repeat(45) {
                 if (client.isRunning()) return Result.Running
                 Thread.sleep(200)
             }
@@ -90,7 +101,7 @@ object ShellLauncher {
         val main = ShellServerMain::class.java.name
         // Process names are truncated to 15 chars (`pkill -x` never matches); match the cmdline
         // instead, anchored so the launching shell's own command line can't match.
-        return "pkill -f '^$PROCESS_NAME'; sleep 0.3; rm -f /data/local/tmp/openline_shell.log; " +
+        return "pkill -9 -f '^$PROCESS_NAME'; pkill -9 -f 'ShellServerMain'; sleep 0.5; rm -f /data/local/tmp/openline_shell.log; " +
             "CLASSPATH='$apk' setsid app_process /system/bin --nice-name=$PROCESS_NAME $main " +
             "${client.port} '${client.token}' ${client.version} </dev/null >/data/local/tmp/openline_shell.log 2>&1 &"
     }
