@@ -8,6 +8,7 @@ import android.telecom.InCallService
 import android.util.Log
 import com.httpgateway.dialer.InCallActivity
 import com.httpgateway.dialer.audio.CallAudioBridge
+import com.httpgateway.dialer.audio.InAppVoiceAssistant
 import com.httpgateway.dialer.transport.GatewayRuntime
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
@@ -45,6 +46,7 @@ class GatewayInCallService : InCallService() {
         val callId = CallRegistry.callIdFor(call)
         callbacks.remove(call)?.let(call::unregisterCallback)
         if (callId != null) {
+            InAppVoiceAssistant.stop()
             CallAudioBridge.onCallEnded(callId)
             GatewayRuntime.emitCallRemoved(callId, call)
         }
@@ -60,13 +62,20 @@ class GatewayInCallService : InCallService() {
     private fun syncCallAudio(callId: String, call: Call) {
         when (CallRegistry.androidState(call)) {
             Call.STATE_ACTIVE -> {
-                // Xiaomi HyperOS Speakerphone + MIC test mode: keep speaker active instead of background audio processing
+                val number = call.details?.handle?.schemeSpecificPart.orEmpty()
                 runCatching { setAudioRoute(CallAudioState.ROUTE_SPEAKER) }
                     .onFailure { Log.w(TAG, "setAudioRoute(SPEAKER) failed for $callId", it) }
-                CallAudioBridge.onCallActive(callId)
+                // In-app SpeechRecognizer (hi-IN) -> Groq AI -> Android TTS (bypasses VOICE_DOWNLINK mute)
+                InAppVoiceAssistant.start(this, callId, number)
             }
-            Call.STATE_AUDIO_PROCESSING -> CallAudioBridge.onCallActive(callId)
-            Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> CallAudioBridge.onCallEnded(callId)
+            Call.STATE_AUDIO_PROCESSING -> {
+                val number = call.details?.handle?.schemeSpecificPart.orEmpty()
+                InAppVoiceAssistant.start(this, callId, number)
+            }
+            Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> {
+                InAppVoiceAssistant.stop()
+                CallAudioBridge.onCallEnded(callId)
+            }
         }
     }
 
