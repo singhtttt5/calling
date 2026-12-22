@@ -45,6 +45,7 @@ class GatewayInCallService : InCallService() {
         val callId = CallRegistry.callIdFor(call)
         callbacks.remove(call)?.let(call::unregisterCallback)
         if (callId != null) {
+            runCatching { setMuted(false) }
             CallAudioBridge.onCallEnded(callId)
             GatewayRuntime.emitCallRemoved(callId, call)
         }
@@ -60,13 +61,22 @@ class GatewayInCallService : InCallService() {
     private fun syncCallAudio(callId: String, call: Call) {
         when (CallRegistry.androidState(call)) {
             Call.STATE_ACTIVE -> {
+                // Mute host phone physical mic so only AI audio goes to the customer
+                runCatching { setMuted(true) }
+                    .onFailure { Log.w(TAG, "setMuted(true) failed for $callId", it) }
                 val routed = runCatching { enterBackgroundAudioProcessing(call) }
                     .onFailure { Log.w(TAG, "background audio processing refused for $callId", it) }
                     .isSuccess
                 if (!routed) CallAudioBridge.onCallActive(callId)
             }
-            Call.STATE_AUDIO_PROCESSING -> CallAudioBridge.onCallActive(callId)
-            Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> CallAudioBridge.onCallEnded(callId)
+            Call.STATE_AUDIO_PROCESSING -> {
+                runCatching { setMuted(true) }
+                CallAudioBridge.onCallActive(callId)
+            }
+            Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> {
+                runCatching { setMuted(false) }
+                CallAudioBridge.onCallEnded(callId)
+            }
         }
     }
 
