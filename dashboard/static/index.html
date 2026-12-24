@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AirSupport — AI Outbound Calling Suite</title>
+  <style>
+    :root {
+      --bg: #050b09;
+      --sidebar: #091310;
+      --surface: #0d1a16;
+      --surface-2: #12241e;
+      --surface-hover: #172e26;
+      --border: #1b362c;
+      --border-soft: rgba(52, 211, 153, 0.14);
+      --text: #ecfdf5;
+      --text-soft: #b8d3c8;
+      --muted: #6e9284;
+      --accent: #34d399;
+      --accent-solid: #10b981;
+      --accent-dark: #059669;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(900px 500px at 85% -10%, rgba(16, 185, 129, 0.13), transparent 60%),
+        radial-gradient(700px 400px at -10% 100%, rgba(5, 150, 105, 0.09), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hidden { display: none !important; }
+
+    /* ---- Login Page ---- */
+    .login-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(180deg, rgba(16, 32, 26, 0.96), rgba(9, 19, 16, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.2rem 2rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(52, 211, 153, 0.06) inset;
+    }
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 1.6rem;
+    }
+    .login-title { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
+    .login-sub { font-size: 0.84rem; color: var(--muted); }
+
+    /* ---- Brand Badge ---- */
+    .logo-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #03150e;
+      font-weight: 900;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+    }
+
+    /* ---- App Shell: Sidebar + Main ---- */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 256px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 1.25rem 0.95rem;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .sb-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.25rem 0.4rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+    .sb-name { font-weight: 800; font-size: 1.12rem; letter-spacing: -0.02em; }
+    .sb-tag { font-size: 0.72rem; color: var(--accent); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+    .nav-group-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 0.5rem 0.7rem 0.35rem;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 0.25rem; }
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text-soft);
+      border: 1px solid transparent;
+      padding: 0.68rem 0.8rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      transition: all 0.16s ease;
+    }
+    .tab svg { width: 18px; height: 18px; opacity: 0.75; flex-shrink: 0; }
+    .tab:hover { background: var(--surface-2); color: var(--text); }
+    .tab.active {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.05));
+      color: var(--accent);
+      border-color: var(--border-soft);
+      box-shadow: inset 3px 0 0 var(--accent-solid);
+    }
+    .tab.active svg { opacity: 1; stroke: var(--accent); }
+    .sb-footer {
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .sb-status {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    /* ---- Main Content ---- */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      padding: 1rem 1.75rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 19, 16, 0.78);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 15;
+    }
+    .page-title { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+    .page-sub { font-size: 0.82rem; color: var(--muted); margin-top: 0.1rem; }
+    .content { padding: 1.5rem 1.75rem 2.5rem; max-width: 1320px; width: 100%; }
+
+    /* ---- Status Pills ---- */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--accent-solid); box-shadow: 0 0 10px rgba(16, 185, 129, 0.85); }
+    .dot.err { background: var(--err); box-shadow: 0 0 8px rgba(239, 68, 68, 0.65); }
+
+    /* ---- Cards & Grids ---- */
+    .card {
+      background: linear-gradient(180deg, rgba(16, 30, 25, 0.92), rgba(11, 22, 18, 0.96));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem 1.4rem;
+      margin-bottom: 1.2rem;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s ease;
+    }
+    .card:hover { border-color: rgba(52, 211, 153, 0.28); }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .card h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #d1fae5;
+      letter-spacing: -0.01em;
+    }
+    .kpi-grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      margin-bottom: 1.2rem;
+    }
+    .kpi-card {
+      background: linear-gradient(160deg, #10241d 0%, #0b1814 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.3rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-solid), var(--accent));
+      opacity: 0.85;
+    }
+    .kpi-card.warn::before { background: linear-gradient(90deg, #d97706, #fbbf24); }
+    .kpi-card.err::before { background: linear-gradient(90deg, #dc2626, #f87171); }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 2.15rem; font-weight: 800; color: var(--text); margin-top: 0.35rem; letter-spacing: -0.03em; }
+    .kpi-foot { font-size: 0.76rem; color: var(--accent); margin-top: 0.25rem; }
+
+    .grid-2 {
+      display: grid;
+      gap: 1.15rem;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    }
+
+    /* ---- Buttons ---- */
+    button, .btn {
+      background: linear-gradient(135deg, var(--accent-solid), var(--accent-dark));
+      color: #03150e;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 0.56rem 1.05rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover, .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28); }
+    button:active, .btn:active { transform: translateY(0); }
+    button.secondary, .btn.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+    button.secondary:hover, .btn.secondary:hover { background: var(--surface-hover); box-shadow: none; }
+    button.danger {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff;
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+    button.danger:hover { box-shadow: 0 6px 16px rgba(239, 68, 68, 0.3); }
+    button.ok {
+      background: #065f46;
+      color: #ecfdf5;
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+    button.sm { padding: 0.28rem 0.6rem; font-size: 0.76rem; border-radius: 7px; }
+
+    /* ---- Forms ---- */
+    label { font-size: 0.81rem; color: var(--text-soft); font-weight: 600; display: block; margin-bottom: 0.25rem; }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.62rem 0.82rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #060d0b;
+      color: var(--text);
+      margin-bottom: 0.85rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.14);
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.86rem;
+      color: var(--text-soft);
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent-solid); }
+    .file-drop {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      background: rgba(6, 13, 11, 0.6);
+      margin-bottom: 0.85rem;
+    }
+
+    /* ---- Tables ---- */
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 0.7rem 0.85rem; border-bottom: 1px solid rgba(27, 54, 44, 0.7); white-space: nowrap; }
+    th {
+      background: rgba(18, 36, 30, 0.85);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: rgba(23, 46, 38, 0.45); }
+
+    /* ---- Badges ---- */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 0.22rem 0.58rem; border-radius: 999px;
+      font-size: 0.73rem; font-weight: 700;
+      background: var(--surface-2); color: var(--text-soft);
+      border: 1px solid var(--border);
+    }
+    .badge.ok { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+    .badge.err { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .badge.warn { background: rgba(245, 158, 11, 0.14); color: #fde68a; border-color: rgba(245, 158, 11, 0.35); }
+
+    /* ---- Chat / Transcript ---- */
+    .chat-box {
+      max-height: 310px;
+      min-height: 150px;
+      overflow-y: auto;
+      background: #060d0b;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem;
+      margin-bottom: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .msg {
+      padding: 0.6rem 0.85rem;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      max-width: 88%;
+      line-height: 1.45;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #065f46, #047857);
+      color: #ecfdf5;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .row-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    code { background: #060d0b; border: 1px solid var(--border); padding: 0.12rem 0.4rem; border-radius: 5px; font-size: 0.8rem; color: var(--accent); }
+    pre {
+      background: #060d0b; border: 1px solid var(--border);
+      padding: 0.9rem; border-radius: 10px; overflow: auto;
+      font-size: 0.8rem; color: #a7f3d0; margin: 0;
+    }
+
+    /* ---- Mobile Responsive ---- */
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .nav-list { flex-direction: row; flex-wrap: wrap; }
+      .tab { width: auto; padding: 0.5rem 0.75rem; font-size: 0.82rem; }
+      .topbar, .content { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Screen -->
+  <div id="login-view" class="login-shell">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="logo-badge">A</span>
+        <div>
+          <h2 class="login-title">AirSupport</h2>
+          <div class="login-sub">AI Outbound Calling Control Suite</div>
+        </div>
+      </div>
+      <form onsubmit="handleLogin(event)">
+        <label>Admin Email</label>
+        <input id="login-email" type="email" value="admin@openline.local" required />
+        <label>Password</label>
+        <input id="login-password" type="password" placeholder="••••••••••••" required />
+        <button type="submit" style="width:100%;padding:0.72rem;">Sign In to AirSupport</button>
+        <p id="login-err" style="color:var(--err);font-size:0.84rem;margin-top:0.65rem;margin-bottom:0;"></p>
+      </form>
+      <div style="margin-top:1.15rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <a class="btn secondary" style="flex:1;" href="downloads/AirSupport-debug.apk" download>Download AirSupport APK</a>
+        <a class="btn secondary" style="flex:1;" href="https://airtelsupport.duckdns.org:8443" target="_blank">Pairing Console</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authenticated App Shell -->
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sb-brand">
+        <span class="logo-badge">A</span>
+        <div>
+          <div class="sb-name">AirSupport</div>
+          <div class="sb-tag">AI Calling Suite</div>
+        </div>
+      </div>
+
+      <div class="nav-group-label">Workspace</div>
+      <div class="nav-list">
+        <button class="tab active" data-title="Overview" data-sub="KPIs, call breakdown, and security audit trail" onclick="showTab('overview', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </button>
+        <button class="tab" data-title="Campaigns & Calls" data-sub="Launch calls, monitor live transcripts, and manage history" onclick="showTab('campaigns', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          Campaigns & Calls
+        </button>
+        <button class="tab" data-title="Customers & Consent" data-sub="Manage contacts, explicit consent records, and CSV import/export" onclick="showTab('customers', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Customers & Consent
+        </button>
+        <button class="tab" data-title="Interested Leads" data-sub="Customers who pressed 1 or confirmed interest during calls" onclick="showTab('interested', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          Interested Leads
+        </button>
+        <button class="tab" data-title="Do Not Call (DNC)" data-sub="Suppressed numbers and opt-out compliance list" onclick="showTab('dnc', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          DNC List
+        </button>
+      </div>
+
+      <div class="nav-group-label" style="margin-top:0.8rem;">Configuration</div>
+      <div class="nav-list">
+        <button class="tab" data-title="Hindi AI Agent" data-sub="Customize voice persona, neural voice, model, and test live audio" onclick="showTab('agent', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          Hindi AI Agent
+        </button>
+        <button class="tab" data-title="Devices & APK" data-sub="Download AirSupport Android app and inspect connected SIM devices" onclick="showTab('devices', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          Devices & APK
+        </button>
+      </div>
+
+      <div class="sb-footer">
+        <div class="sb-status">
+          <span class="pill"><span id="dot-ol" class="dot"></span>Gateway</span>
+          <span class="pill"><span id="dot-ai" class="dot"></span>Hindi AI</span>
+        </div>
+        <button id="logout-btn" class="secondary" style="width:100%;" onclick="logout()">Logout</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="topbar-title" class="page-title">Overview</h1>
+          <div id="topbar-sub" class="page-sub">KPIs, call breakdown, and security audit trail</div>
+        </div>
+        <div class="row-actions">
+          <a id="apk-link" class="btn" href="downloads/AirSupport-debug.apk" download>Download AirSupport APK</a>
+          <a id="console-link" class="btn secondary" href="https://airtelsupport.duckdns.org:8443" target="_blank">Pairing Console</a>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Overview -->
+        <div id="tab-overview" class="tab-panel">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Customers</div>
+              <div id="kpi-total" class="kpi-val">0</div>
+              <div class="kpi-foot">Directory records</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Consented (Callable)</div>
+              <div id="kpi-consent" class="kpi-val">0</div>
+              <div class="kpi-foot">Verified opt-in</div>
+            </div>
+            <div class="kpi-card warn">
+              <div class="kpi-label">DNC Suppressed</div>
+              <div id="kpi-dnc" class="kpi-val">0</div>
+              <div class="kpi-foot">Auto-blocked numbers</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Calls</div>
+              <div id="kpi-calls" class="kpi-val">0</div>
+              <div class="kpi-foot">Live + Simulation</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Call Status Breakdown</h3></div>
+            <div id="status-breakdown" class="row-actions"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Recent Security & Audit Logs</h3></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody id="audit-tbody"></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Customers -->
+        <div id="tab-customers" class="tab-panel hidden">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>Add Customer</h3></div>
+              <form onsubmit="addCustomer(event)">
+                <label>Full Name</label><input id="c-name" placeholder="Rahul Sharma" required />
+                <label>Phone Number (+91...)</label><input id="c-phone" placeholder="+919876543210" required />
+                <label>Consent Status</label>
+                <select id="c-consent">
+                  <option value="pending">pending</option>
+                  <option value="granted">granted (Explicit Consent)</option>
+                  <option value="revoked">revoked</option>
+                </select>
+                <label>Consent Source</label><input id="c-source" placeholder="web_form / verbal / signed" />
+                <button type="submit">Save Customer</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>CSV Import & Export</h3></div>
+              <p class="muted">Columns: <code>name,phone,language,consent_status,consent_source,tags</code></p>
+              <div class="file-drop">
+                <input type="file" id="csv-file" accept=".csv" style="margin-bottom:0;" />
+              </div>
+              <div class="row-actions">
+                <button onclick="importCsv()">Import CSV</button>
+                <button class="secondary" onclick="exportCsv()">Export CSV</button>
+              </div>
+              <p id="csv-msg" style="font-size:0.85rem;color:var(--accent);margin-bottom:0;"></p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Customer Directory & Consent Records</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Name</th><th>Phone</th><th>Consent</th><th>Source</th><th>DNC</th><th>Actions</th></tr></thead>
+                <tbody id="cust-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interested Leads -->
+        <div id="tab-interested" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-head">
+              <h3>Interested Leads (Pressed 1)</h3>
+              <div class="row-actions">
+                <button class="secondary sm" onclick="loadInterested()">Refresh</button>
+                <button class="sm" onclick="exportInterestedCsv()">Export CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Phone</th><th>Source</th><th>Note</th><th>Saved At</th><th>Action</th></tr></thead><tbody id="interested-tbody"></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- DNC -->
+        <div id="tab-dnc" class="tab-panel hidden">
+          <div class="card" style="max-width:540px;">
+            <div class="card-head"><h3>Add to Do Not Call (DNC) List</h3></div>
+            <form onsubmit="addDnc(event)">
+              <label>Phone Number</label><input id="dnc-phone" placeholder="+919876543210" required />
+              <label>Reason</label><input id="dnc-reason" value="Customer opted out" />
+              <button type="submit" class="danger">Add to DNC Suppression</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Suppressed Numbers</h3></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Phone</th><th>Reason</th><th>Source</th><th>Added</th><th>Action</th></tr></thead><tbody id="dnc-tbody"></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Agent -->
+        <div id="tab-agent" class="tab-panel hidden">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>Hindi AI Voice & Prompt Settings</h3></div>
+              <form onsubmit="saveAgentSettings(event)">
+                <label>System Prompt / Call Script (Hindi / Hinglish)</label>
+                <textarea id="a-prompt" rows="4"></textarea>
+                <label>Opening Greeting (AI Disclosure)</label>
+                <textarea id="a-greeting" rows="2"></textarea>
+                <label>AI Brain (LLM Provider)</label>
+                <select id="a-provider">
+                  <option value="groq">Groq AI Cloud (Ultra-Fast ~0.3s)</option>
+                  <option value="ollama">Ollama Local (Free CPU)</option>
+                </select>
+                <label>Groq API Key <span id="a-groq-status" class="badge"></span></label>
+                <input id="a-groq-key" type="password" placeholder="gsk_... (paste once to save securely)" />
+                <label>Groq Model</label>
+                <select id="a-groq-model">
+                  <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b (Best Hindi Script — Recommended)</option>
+                  <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (Fast)</option>
+                  <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (Flagship 120B)</option>
+                </select>
+                <label>Speech-to-Text (STT Engine)</label>
+                <select id="a-stt">
+                  <option value="groq">Groq Whisper Large v3 (Highest Hindi Accuracy)</option>
+                  <option value="local">Local Whisper (CPU)</option>
+                </select>
+                <label>Neural / Piper Hindi Voice</label>
+                <select id="a-voice"></select>
+                <label>Local Ollama Model (Fallback)</label>
+                <input id="a-model" />
+                <label class="check-row"><input id="a-ivr" type="checkbox" />Press-1 IVR Mode (Save interested numbers on DTMF 1 / "हाँ")</label>
+                <label>Thank-You Message After Pressing 1</label>
+                <textarea id="a-ack" rows="2"></textarea>
+                <div class="row-actions">
+                  <button type="submit">Save Agent Settings</button>
+                  <span id="a-msg" style="font-size:0.85rem;color:var(--accent);font-weight:600;"></span>
+                </div>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Hindi / Hinglish Live Voice Simulator</h3></div>
+              <div id="chat-box" class="chat-box"></div>
+              <form onsubmit="sendSimChat(event)" style="display:flex;gap:0.55rem;">
+                <input id="sim-input" placeholder="हिंदी या Hinglish में लिखें..." style="margin:0;" required />
+                <button type="submit">Send</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Campaigns & Calls -->
+        <div id="tab-campaigns" class="tab-panel hidden">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>Create Outbound Campaign</h3></div>
+              <form onsubmit="createCampaign(event)">
+                <label>Campaign Name</label><input id="camp-name" placeholder="Follow-up Campaign" required />
+                <label>AirSupport Device</label><select id="camp-device"></select>
+                <label>TRAI / DLT Template ID</label><input id="camp-dlt" placeholder="DLT-..." />
+                <label class="check-row"><input id="camp-dlt-ok" type="checkbox" />DLT & Telecom Permissions Verified</label>
+                <label class="check-row"><input id="camp-sim" type="checkbox" checked />Simulation Mode (No real PSTN calls)</label>
+                <button type="submit">Create Campaign</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Place Single Authorized Call</h3></div>
+              <form onsubmit="placeSingleCall(event)">
+                <label>Phone (must have granted consent & not in DNC)</label>
+                <input id="call-phone" placeholder="+919876543210" required />
+                <label>AirSupport Device</label>
+                <select id="call-device"></select>
+                <label class="check-row"><input id="call-sim" type="checkbox" checked />Simulation Mode</label>
+                <button type="submit">Place Call</button>
+                <p id="call-msg" style="font-size:0.85rem;margin-top:0.65rem;margin-bottom:0;"></p>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Live Call Conversation</h3>
+              <span class="badge ok">Auto-refresh 2s</span>
+            </div>
+            <div id="live-transcript-box" class="chat-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Campaigns</h3></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>ID</th><th>Name</th><th>Mode</th><th>DLT</th><th>Status</th><th>Action</th></tr></thead><tbody id="camp-tbody"></tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Call Recordings (Caller vs AI Audio)</h3>
+              <button class="secondary sm" onclick="loadRecordings()">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table><thead><tr><th>File</th><th>Side</th><th>Duration</th><th>Signal</th><th>Play / Download</th></tr></thead><tbody id="rec-tbody"></tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Call History & Status</h3>
+              <span class="badge">Auto-sync 4s</span>
+            </div>
+            <div class="table-wrap">
+              <table><thead><tr><th>ID</th><th>Phone</th><th>Device</th><th>Status</th><th>Mode</th><th>Time</th><th>Action</th></tr></thead><tbody id="calls-tbody"></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Devices & APK -->
+        <div id="tab-devices" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-head"><h3>AirSupport Android App (APK)</h3></div>
+            <p class="muted">Install <strong>AirSupport-inapp-stt.apk</strong> (In-App Hindi SpeechRecognizer → Groq AI → TTS, Speakerphone mode, Auto SIM 1) on an Android 11+ phone.</p>
+            <div class="row-actions">
+              <a class="btn" href="downloads/AirSupport-inapp-stt.apk" download>Download AirSupport-inapp-stt.apk</a>
+              <a class="btn secondary" href="downloads/AirSupport-debug.apk" download>Standard AirSupport-debug.apk</a>
+              <a class="btn secondary" href="downloads/AirSupport-xiaomi-mic-test.apk" download>Xiaomi MIC Test APK</a>
+              <a class="btn secondary" href="https://airtelsupport.duckdns.org:8443" target="_blank">Open Pairing Console</a>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Connected AirSupport Devices</h3>
+              <button class="secondary sm" onclick="loadDevices()">Refresh</button>
+            </div>
+            <pre id="devices-pre"></pre>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem("ol_token") || "";
+    let chatHistory = [];
+
+    async function api(path, opts = {}) {
+      const headers = { ...(opts.headers || {}) };
+      if (token) headers["Authorization"] = "Bearer " + token;
+      if (!(opts.body instanceof FormData) && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(path, { ...opts, headers });
+      if (res.status === 401 && !path.includes("auth/login")) {
+        logout();
+        throw new Error("Unauthorized");
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Request failed");
+      return data;
+    }
+
+    async function checkHealth() {
+      try {
+        const h = await fetch("api/health").then(r => r.json());
+        document.getElementById("dot-ol").className = "dot " + (h.openline_backend ? "ok" : "err");
+        document.getElementById("dot-ai").className = "dot " + (h.voice_agent ? "ok" : "err");
+      } catch {}
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      document.getElementById("login-err").textContent = "";
+      try {
+        const res = await api("api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: document.getElementById("login-email").value,
+            password: document.getElementById("login-password").value
+          })
+        });
+        token = res.token;
+        localStorage.setItem("ol_token", token);
+        initApp();
+      } catch (err) {
+        document.getElementById("login-err").textContent = err.message;
+      }
+    }
+
+    function logout() {
+      token = "";
+      localStorage.removeItem("ol_token");
+      document.getElementById("app-view").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.remove("hidden");
+      btn.classList.add("active");
+      document.getElementById("topbar-title").textContent = btn.dataset.title || name;
+      document.getElementById("topbar-sub").textContent = btn.dataset.sub || "";
+      if (name === "overview") loadOverview();
+      if (name === "customers") loadCustomers();
+      if (name === "interested") loadInterested();
+      if (name === "dnc") loadDnc();
+      if (name === "agent") loadAgentSettings();
+      if (name === "campaigns") { loadDevices(); loadCampaigns(); loadCalls(); loadLiveTranscripts(); loadRecordings(); }
+      if (name === "devices") loadDevices();
+    }
+
+    async function initApp() {
+      try {
+        await api("api/auth/me");
+        document.getElementById("login-view").classList.add("hidden");
+        document.getElementById("app-view").classList.remove("hidden");
+        loadOverview();
+      } catch {
+        logout();
+      }
+    }
+
+    async function loadOverview() {
+      const s = await api("api/reports/summary");
+      document.getElementById("kpi-total").textContent = s.total_customers;
+      document.getElementById("kpi-consent").textContent = s.consented_customers;
+      document.getElementById("kpi-dnc").textContent = s.dnc_count;
+      document.getElementById("kpi-calls").textContent = s.total_calls;
+      document.getElementById("status-breakdown").innerHTML = s.call_status_breakdown
+        .map(r => `<span class="badge ok">${r.status}: ${r.count}</span>`).join("") || "<span class='muted'>No calls yet</span>";
+      document.getElementById("audit-tbody").innerHTML = s.audit_logs
+        .map(a => `<tr><td>${a.created_at.slice(0,19)}</td><td>${a.actor}</td><td><span class="badge">${a.action}</span></td><td>${a.target}</td><td>${a.details}</td></tr>`).join("");
+    }
+
+    async function loadCustomers() {
+      const d = await api("api/customers");
+      document.getElementById("cust-tbody").innerHTML = d.customers.map(c => `
+        <tr>
+          <td><strong>${c.name}</strong></td>
+          <td><code>${c.phone}</code></td>
+          <td><span class="badge ${c.consent_status==='granted'?'ok':c.consent_status==='revoked'?'err':'warn'}">${c.consent_status}</span></td>
+          <td>${c.consent_source || '-'}</td>
+          <td>${c.dnc ? '<span class="badge err">DNC</span>' : '<span class="badge ok">Clear</span>'}</td>
+          <td class="row-actions">
+            <button class="ok sm" onclick="setConsent(${c.id},'granted')">Grant</button>
+            <button class="danger sm" onclick="setConsent(${c.id},'revoked')">Revoke</button>
+          </td>
+        </tr>`).join("");
+    }
+
+    async function addCustomer(e) {
+      e.preventDefault();
+      await api("api/customers", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("c-name").value,
+          phone: document.getElementById("c-phone").value,
+          consent_status: document.getElementById("c-consent").value,
+          consent_source: document.getElementById("c-source").value
+        })
+      });
+      e.target.reset();
+      loadCustomers();
+    }
+
+    async function setConsent(id, status) {
+      await api(`api/customers/${id}/consent`, { method: "POST", body: JSON.stringify({ consent_status: status, consent_source: "dashboard_admin" }) });
+      loadCustomers();
+    }
+
+    async function importCsv() {
+      const f = document.getElementById("csv-file").files[0];
+      if (!f) return;
+      const fd = new FormData();
+      fd.append("file", f);
+      const r = await api("api/customers/import-csv", { method: "POST", body: fd });
+      document.getElementById("csv-msg").textContent = `Imported: ${r.imported}, Skipped: ${r.skipped}`;
+      loadCustomers();
+    }
+
+    async function exportCsv() {
+      const res = await fetch("api/customers/export-csv", { headers: { Authorization: "Bearer " + token } });
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "customers.csv";
+      a.click();
+    }
+
+    async function loadInterested() {
+      const d = await api("api/interested");
+      document.getElementById("interested-tbody").innerHTML = (d.leads || []).map(r => `
+        <tr><td><code>${r.phone}</code></td><td><span class="badge ok">${r.source}</span></td><td>${r.note || '-'}</td><td>${r.created_at.slice(0,19)}</td>
+        <td><button class="secondary sm" onclick="removeInterested('${encodeURIComponent(r.phone)}')">Remove</button></td></tr>`).join("")
+        || `<tr><td colspan="5" class="muted">No interested leads yet. Customers who press 1 will appear here automatically.</td></tr>`;
+    }
+
+    async function removeInterested(phone) {
+      await api("api/interested/" + phone, { method: "DELETE" });
+      loadInterested();
+    }
+
+    async function exportInterestedCsv() {
+      const res = await fetch("api/interested/export-csv", { headers: { Authorization: "Bearer " + token } });
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "interested_leads.csv";
+      a.click();
+    }
+
+    async function loadDnc() {
+      const d = await api("api/dnc");
+      document.getElementById("dnc-tbody").innerHTML = d.dnc.map(r => `
+        <tr><td><code>${r.phone}</code></td><td>${r.reason}</td><td><span class="badge">${r.source}</span></td><td>${r.created_at.slice(0,19)}</td>
+        <td><button class="secondary sm" onclick="removeDnc('${encodeURIComponent(r.phone)}')">Remove</button></td></tr>`).join("");
+    }
+
+    async function addDnc(e) {
+      e.preventDefault();
+      await api("api/dnc", { method: "POST", body: JSON.stringify({ phone: document.getElementById("dnc-phone").value, reason: document.getElementById("dnc-reason").value }) });
+      e.target.reset();
+      loadDnc();
+    }
+
+    async function removeDnc(phone) {
+      await api("api/dnc/" + phone, { method: "DELETE" });
+      loadDnc();
+    }
+
+    async function loadAgentSettings() {
+      const d = await api("api/agent/settings");
+      document.getElementById("a-prompt").value = d.config.system_prompt;
+      document.getElementById("a-greeting").value = d.config.greeting;
+      document.getElementById("a-model").value = d.config.ollama_model;
+      document.getElementById("a-provider").value = d.config.llm_provider || "ollama";
+      document.getElementById("a-groq-model").value = d.config.groq_model || "openai/gpt-oss-20b";
+      document.getElementById("a-stt").value = d.config.stt_provider || "local";
+      document.getElementById("a-ivr").checked = Boolean(d.config.ivr_press_1_mode);
+      document.getElementById("a-ack").value = d.config.interested_ack || "";
+      const st = document.getElementById("a-groq-status");
+      st.textContent = d.config.groq_api_key_set ? "Saved" : "Not Set";
+      st.className = "badge " + (d.config.groq_api_key_set ? "ok" : "warn");
+      document.getElementById("a-voice").innerHTML = (d.health.voices || []).map(v =>
+        `<option value="${v}" ${v===d.config.voice?'selected':''}>${v}</option>`).join("");
+    }
+
+    async function saveAgentSettings(e) {
+      e.preventDefault();
+      const payload = {
+        system_prompt: document.getElementById("a-prompt").value,
+        greeting: document.getElementById("a-greeting").value,
+        voice: document.getElementById("a-voice").value,
+        ollama_model: document.getElementById("a-model").value,
+        llm_provider: document.getElementById("a-provider").value,
+        groq_model: document.getElementById("a-groq-model").value,
+        stt_provider: document.getElementById("a-stt").value,
+        ivr_press_1_mode: document.getElementById("a-ivr").checked,
+        interested_ack: document.getElementById("a-ack").value
+      };
+      const gk = document.getElementById("a-groq-key").value.trim();
+      if (gk) payload.groq_api_key = gk;
+      await api("api/agent/settings", { method: "POST", body: JSON.stringify(payload) });
+      document.getElementById("a-groq-key").value = "";
+      document.getElementById("a-msg").textContent = "Saved!";
+      loadAgentSettings();
+    }
+
+    async function sendSimChat(e) {
+      e.preventDefault();
+      const input = document.getElementById("sim-input");
+      const text = input.value.trim();
+      input.value = "";
+      const box = document.getElementById("chat-box");
+      box.innerHTML += `<div class="msg user">${text}</div>`;
+      const res = await api("api/agent/test-chat", { method: "POST", body: JSON.stringify({ text, history: chatHistory }) });
+      chatHistory.push({ role: "user", content: text }, { role: "assistant", content: res.reply });
+      const encoded = encodeURIComponent(res.reply);
+      box.innerHTML += `<div class="msg bot">${res.reply} ${res.opt_out_detected?'<span class="badge err">OPT-OUT</span>':''} <button class="secondary sm" style="margin-left:0.4rem;" onclick="playAiText(decodeURIComponent('${encoded}'))">▶ Play</button></div>`;
+      box.scrollTop = box.scrollHeight;
+      playAiText(res.reply);
+    }
+
+    async function createCampaign(e) {
+      e.preventDefault();
+      await api("api/campaigns", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("camp-name").value,
+          device_id: document.getElementById("camp-device").value,
+          system_prompt: document.getElementById("a-prompt").value || "Default Hindi AI",
+          greeting: document.getElementById("a-greeting").value || "नमस्ते!",
+          dlt_template_id: document.getElementById("camp-dlt").value,
+          dlt_verified: document.getElementById("camp-dlt-ok").checked,
+          simulation_mode: document.getElementById("camp-sim").checked
+        })
+      });
+      e.target.reset();
+      loadCampaigns();
+    }
+
+    async function loadCampaigns() {
+      const d = await api("api/campaigns");
+      document.getElementById("camp-tbody").innerHTML = d.campaigns.map(c => `
+        <tr><td>${c.id}</td><td><strong>${c.name}</strong></td><td><span class="badge ${c.simulation_mode?'warn':'ok'}">${c.simulation_mode?'Simulation':'Live'}</span></td>
+        <td><span class="badge ${c.dlt_verified?'ok':'warn'}">${c.dlt_verified?'Verified':'Unverified'}</span></td><td>${c.status}</td>
+        <td><button class="sm" onclick="runCampaign(${c.id})">Run</button></td></tr>`).join("");
+    }
+
+    async function runCampaign(id) {
+      try {
+        const r = await api(`api/campaigns/${id}/run`, { method: "POST" });
+        alert(`Campaign executed: ${r.queued_or_simulated} processed, ${r.suppressed} suppressed.`);
+        loadCampaigns(); loadCalls();
+      } catch (err) { alert(err.message); }
+    }
+
+    async function placeSingleCall(e) {
+      e.preventDefault();
+      const msg = document.getElementById("call-msg");
+      msg.textContent = "";
+      try {
+        const r = await api("api/calls/outbound", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: document.getElementById("call-phone").value,
+            device_id: document.getElementById("call-device").value,
+            simulation: document.getElementById("call-sim").checked
+          })
+        });
+        msg.style.color = "var(--accent)";
+        msg.textContent = "Call status: " + r.status;
+        loadCalls();
+      } catch (err) {
+        msg.style.color = "var(--err)";
+        msg.textContent = err.message;
+      }
+    }
+
+    async function loadCalls() {
+      if (!token) return;
+      const d = await api("api/calls");
+      document.getElementById("calls-tbody").innerHTML = d.calls.map(c => {
+        const active = ["queued", "dialing", "active", "held"].includes(c.status);
+        const cls = ["active", "ended", "simulated_completed"].includes(c.status) ? "ok" : (c.status.includes("fail") ? "err" : "warn");
+        const btn = active ? `<button class="danger sm" onclick="hangupCall(${c.id})">Hangup</button>` : "-";
+        return `<tr><td>${c.id}</td><td><code>${c.phone}</code></td><td>${c.device_id}</td><td><span class="badge ${cls}">${c.status}</span></td>
+        <td>${c.simulation?'Sim':'Live'}</td><td>${c.created_at.slice(0,19)}</td><td>${btn}</td></tr>`;
+      }).join("");
+    }
+
+    async function hangupCall(id) {
+      await api(`api/calls/${id}/hangup`, { method: "POST" });
+      loadCalls();
+    }
+    setInterval(() => {
+      if (token && !document.getElementById("tab-campaigns").classList.contains("hidden")) loadCalls();
+    }, 4000);
+
+    async function loadLiveTranscripts() {
+      if (!token || document.getElementById("tab-campaigns").classList.contains("hidden")) return;
+      try {
+        const d = await api("api/calls/live-transcripts");
+        const box = document.getElementById("live-transcript-box");
+        box.innerHTML = (d.events || []).map(ev => {
+          const isBot = ev.event === "agent_reply";
+          const label = isBot ? "AI" : (ev.event === "opt_out" ? "OPT-OUT" : "Caller");
+          const playBtn = isBot ? ` <button class="secondary sm" style="margin-left:0.4rem;" onclick="playAiText(decodeURIComponent('${encodeURIComponent(ev.text)}'))">▶ Play</button>` : "";
+          return `<div class="msg ${isBot ? 'bot' : 'user'}"><strong>[${ev.time.slice(11,19)}] ${label} (${ev.phone || '-'}):</strong> ${ev.text}${playBtn}</div>`;
+        }).join("") || "<div class='muted'>No live call messages yet.</div>";
+        box.scrollTop = box.scrollHeight;
+      } catch {}
+    }
+    setInterval(loadLiveTranscripts, 2000);
+
+    let currentAudio = null;
+    async function playAiText(text) {
+      try {
+        if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+        const res = await fetch("api/agent/tts", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        currentAudio = new Audio(URL.createObjectURL(blob));
+        currentAudio.play();
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadRecordings() {
+      if (!token) return;
+      try {
+        const d = await api("api/recordings");
+        document.getElementById("rec-tbody").innerHTML = (d.recordings || []).map(r => {
+          const sigBadge = r.has_audio ? `<span class="badge ok">AUDIO (peak ${r.peak_level})</span>` : `<span class="badge err">SILENT (0)</span>`;
+          const sideBadge = r.side === "caller" ? `<span class="badge warn">Caller</span>` : `<span class="badge ok">AI</span>`;
+          return `<tr><td><code>${r.filename}</code></td><td>${sideBadge}</td><td>${r.duration_sec}s</td><td>${sigBadge}</td>
+          <td class="row-actions"><button class="secondary sm" onclick="playRecording('${r.filename}')">▶ Play</button></td></tr>`;
+        }).join("") || `<tr><td colspan="5" class="muted">No call recordings yet. Place a call and end it to save WAV.</td></tr>`;
+      } catch {}
+    }
+
+    async function playRecording(filename) {
+      try {
+        if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+        const res = await fetch(`api/recordings/${encodeURIComponent(filename)}`, {
+          headers: { "Authorization": "Bearer " + token }
+        });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        currentAudio = new Audio(URL.createObjectURL(blob));
+        currentAudio.play();
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadDevices() {
+      const d = await api("api/devices");
+      const pre = document.getElementById("devices-pre");
+      if (pre) pre.textContent = JSON.stringify(d, null, 2);
+      const devices = (d.devices || []).filter(dev => dev.connected);
+      const allDevices = devices.length ? devices : (d.devices || []);
+      const opts = `<option value="auto">Auto (Latest Connected Phone)</option>` + allDevices.map(dev =>
+        `<option value="${dev.id}">${dev.name} (${dev.id})${dev.connected ? " [Connected]" : " [Offline]"}</option>`
+      ).join("") + `<option value="sim-device">sim-device (Simulation)</option>`;
+      ["camp-device", "call-device"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = opts;
+      });
+    }
+
+    checkHealth();
+    setInterval(checkHealth, 15000);
+    if (token) initApp();
+  </script>
+</body>
+</html>
