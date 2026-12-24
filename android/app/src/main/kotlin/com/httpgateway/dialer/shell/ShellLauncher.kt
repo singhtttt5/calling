@@ -77,6 +77,8 @@ object ShellLauncher {
                 switchToTcpMode(context, adb)
             }
             grantSelfPermissions(adb)
+            // Re-check before killing: never restart an already-healthy CallAudio server
+            if (client.isRunning()) return Result.Running
             client.exit() // a stale server from an older install still holds the port
             shell(adb, launchCommand(context, client))
             repeat(45) {

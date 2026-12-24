@@ -26,7 +26,11 @@ class ShellClient(context: Context) {
     fun ping(): JSONObject? = request(JSONObject().put("op", "ping"))
         ?.takeIf { it.optBoolean("ok") && it.optLong("version") == version }
 
-    fun isRunning(): Boolean = ping() != null
+    fun isRunning(): Boolean {
+        if (ping() != null) return true
+        Thread.sleep(150)
+        return ping() != null
+    }
 
     fun start(callId: String, mediaUrl: String, deviceId: String, deviceToken: String): JSONObject? =
         request(
@@ -44,7 +48,7 @@ class ShellClient(context: Context) {
 
     private fun request(body: JSONObject): JSONObject? = runCatching {
         Socket().use { socket ->
-            socket.connect(InetSocketAddress("127.0.0.1", port), 1_000)
+            socket.connect(InetSocketAddress("127.0.0.1", port), 1_500)
             socket.soTimeout = 10_000
             val writer = socket.getOutputStream().bufferedWriter()
             writer.write(body.put("token", token).toString())
