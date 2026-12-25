@@ -2,6 +2,7 @@ package com.httpgateway.dialer
 
 import android.app.Activity
 import android.content.res.ColorStateList
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -27,6 +28,8 @@ class InCallActivity : Activity(), CallRegistry.Listener {
     private lateinit var ringingRow: View
     private lateinit var activeRow: View
     private lateinit var holdButton: Button
+    private lateinit var muteButton: Button
+    private var isMicMuted = true
     private lateinit var keypad: GridLayout
     private lateinit var controller: CallCommandController
     private val handler = Handler(Looper.getMainLooper())
@@ -55,6 +58,7 @@ class InCallActivity : Activity(), CallRegistry.Listener {
         ringingRow = findViewById(R.id.ringingRow)
         activeRow = findViewById(R.id.activeRow)
         holdButton = findViewById(R.id.holdButton)
+        muteButton = findViewById(R.id.muteButton)
         keypad = findViewById(R.id.keypad)
 
         findViewById<Button>(R.id.answerButton).setOnClickListener { execute(CommandAction.ANSWER) }
@@ -64,6 +68,13 @@ class InCallActivity : Activity(), CallRegistry.Listener {
             val held = currentCall()?.let(CallRegistry::androidState) == Call.STATE_HOLDING
             execute(if (held) CommandAction.UNHOLD else CommandAction.HOLD)
         }
+        muteButton.setOnClickListener {
+            isMicMuted = !isMicMuted
+            applyMicMute(isMicMuted)
+            renderMuteButton()
+        }
+        applyMicMute(true)
+        renderMuteButton()
         findViewById<Button>(R.id.keypadButton).setOnClickListener {
             keypad.visibility = if (keypad.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
@@ -102,6 +113,20 @@ class InCallActivity : Activity(), CallRegistry.Listener {
                 },
             )
         }
+    }
+
+    private fun applyMicMute(muted: Boolean) {
+        runCatching {
+            getSystemService(AudioManager::class.java)?.isMicrophoneMute = muted
+        }
+    }
+
+    private fun renderMuteButton() {
+        muteButton.text = if (isMicMuted) "Muted ✓" else "Mute"
+        muteButton.backgroundTintList = ColorStateList.valueOf(
+            getColor(if (isMicMuted) R.color.live else R.color.soft),
+        )
+        muteButton.setTextColor(getColor(if (isMicMuted) R.color.on_ink else R.color.ink))
     }
 
     private fun currentCall(): Call? = CallRegistry.snapshot().firstOrNull()?.call

@@ -114,6 +114,15 @@
             android:text="Hold" />
 
         <Button
+            android:id="@+id/muteButton"
+            style="@style/Gw.Button.Solid"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="Muted" />
+
+        <Button
             android:id="@+id/keypadButton"
             style="@style/Gw.Button"
             android:layout_width="0dp"

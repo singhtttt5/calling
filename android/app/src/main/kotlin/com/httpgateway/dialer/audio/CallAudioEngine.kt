@@ -64,6 +64,11 @@ class CallAudioEngine(private val context: Context?) {
         private val threads = mutableListOf<Thread>()
 
         fun start() {
+            // Triple-lock mic mute from shell UID during active AI call
+            runCatching {
+                val am = context?.getSystemService(AudioManager::class.java)
+                am?.isMicrophoneMute = true
+            }
             record.startRecording()
             track.play()
             Log.i(TAG, "audio started for ${target.callId}; playback routed to type=${track.routedDevice?.type}")
@@ -74,6 +79,10 @@ class CallAudioEngine(private val context: Context?) {
 
         fun close() {
             running = false
+            runCatching {
+                val am = context?.getSystemService(AudioManager::class.java)
+                am?.isMicrophoneMute = false
+            }
             socket?.close(1000, "call_ended")
             threads.forEach(Thread::interrupt)
             runCatching { record.stop() }
