@@ -23,13 +23,13 @@ class ShellClient(context: Context) {
         }
 
     /** Server reply, or null when no compatible server is running. */
-    fun ping(): JSONObject? = request(JSONObject().put("op", "ping"))
+    fun ping(timeoutMs: Int = 1_000): JSONObject? = request(JSONObject().put("op", "ping"), timeoutMs)
         ?.takeIf { it.optBoolean("ok") && it.optLong("version") == version }
 
     fun isRunning(): Boolean {
-        repeat(3) { attempt ->
-            if (ping() != null) return true
-            if (attempt < 2) Thread.sleep(200)
+        repeat(2) { attempt ->
+            if (ping(600) != null) return true
+            if (attempt == 0) Thread.sleep(150)
         }
         return false
     }
@@ -48,10 +48,10 @@ class ShellClient(context: Context) {
 
     fun exit(): JSONObject? = request(JSONObject().put("op", "exit"))
 
-    private fun request(body: JSONObject): JSONObject? = runCatching {
+    private fun request(body: JSONObject, connectTimeoutMs: Int = 1_500): JSONObject? = runCatching {
         Socket().use { socket ->
-            socket.connect(InetSocketAddress("127.0.0.1", port), 2_000)
-            socket.soTimeout = 10_000
+            socket.connect(InetSocketAddress("127.0.0.1", port), connectTimeoutMs)
+            socket.soTimeout = 5_000
             val writer = socket.getOutputStream().bufferedWriter()
             writer.write(body.put("token", token).toString())
             writer.newLine()

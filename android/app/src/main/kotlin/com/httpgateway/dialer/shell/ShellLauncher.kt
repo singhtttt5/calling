@@ -78,20 +78,20 @@ object ShellLauncher {
             }
             grantSelfPermissions(adb)
             // Re-check before killing: never restart an already-healthy CallAudio server
-            if (client.isRunning()) return Result.Running
-            // Also check process list so we don't kill a briefly busy ShellServerMain
-            val alive = runCatching { shell(adb, "pgrep -f 'ShellServerMain' || true") }.getOrNull().orEmpty().trim()
+            if (client.ping(600) != null) return Result.Running
+            // Use bracket trick so pgrep never matches its own `sh -c` command line
+            val alive = runCatching { shell(adb, "pgrep -f '[S]hellServerMain' || true") }.getOrNull().orEmpty().trim()
             if (alive.isNotBlank()) {
-                repeat(10) {
-                    if (client.isRunning()) return Result.Running
-                    Thread.sleep(250)
+                repeat(4) {
+                    if (client.ping(500) != null) return Result.Running
+                    Thread.sleep(200)
                 }
             }
             client.exit() // a stale server from an older install still holds the port
             shell(adb, launchCommand(context, client))
-            repeat(45) {
-                if (client.isRunning()) return Result.Running
-                Thread.sleep(200)
+            repeat(25) {
+                if (client.ping(400) != null) return Result.Running
+                Thread.sleep(250)
             }
             val errLog = runCatching { shell(adb, "tail -n 5 /data/local/tmp/openline_shell.log") }.getOrNull().orEmpty().trim()
             val reason = if (errLog.isNotBlank()) "shell server did not start: $errLog" else "shell server did not start"
