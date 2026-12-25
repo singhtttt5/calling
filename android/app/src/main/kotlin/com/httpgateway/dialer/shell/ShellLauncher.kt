@@ -103,9 +103,9 @@ object ShellLauncher {
     private fun launchCommand(context: Context, client: ShellClient): String {
         val apk = context.applicationInfo.sourceDir
         val main = ShellServerMain::class.java.name
-        // Process names are truncated to 15 chars (`pkill -x` never matches); match the cmdline
-        // instead, anchored so the launching shell's own command line can't match.
-        return "pkill -9 -f '^$PROCESS_NAME'; pkill -9 -f 'ShellServerMain'; sleep 0.5; rm -f /data/local/tmp/openline_shell.log; " +
+        // Anchor with `^` ONLY on the nice-name: NEVER use `pkill -f` with the class name in
+        // the same `sh -c` command, because it matches and SIGKILLs the launching shell itself!
+        return "pkill -9 -f '^$PROCESS_NAME' 2>/dev/null || true; sleep 0.2; rm -f /data/local/tmp/openline_shell.log; " +
             "CLASSPATH='$apk' setsid app_process /system/bin --nice-name=$PROCESS_NAME $main " +
             "${client.port} '${client.token}' ${client.version} </dev/null >/data/local/tmp/openline_shell.log 2>&1 &"
     }
