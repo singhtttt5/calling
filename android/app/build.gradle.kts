@@ -16,8 +16,8 @@ android {
         applicationId = "com.httpgateway.dialer"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
 
         val defaultWsUrl = providers.gradleProperty("GATEWAY_WS_URL")
             .orElse("ws://10.0.2.2:8787/v1/device-channel")
