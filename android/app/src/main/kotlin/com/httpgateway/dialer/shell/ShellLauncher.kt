@@ -47,17 +47,11 @@ object ShellLauncher {
     /** Serialized: concurrent launches would kill each other's server (`pkill`) and race for the port. */
     @Synchronized
     fun ensureRunning(context: Context): Result {
-        var last: Result = Result.Failed("unknown")
-        repeat(3) { attempt ->
-            last = launch(context)
-            if (last == Result.Running || last == Result.PairingRequired || last == Result.NeedsWifi) {
-                return last
-            }
-            Log.w(TAG, "shell server attempt ${attempt + 1}/3 failed: $last")
-            if (attempt < 2) Thread.sleep(700)
+        val result = launch(context)
+        if (result != Result.Running) {
+            Log.w(TAG, "shell server not running: $result")
         }
-        Log.w(TAG, "shell server not running after 3 attempts: $last")
-        return last
+        return result
     }
 
     private fun launch(context: Context): Result {
@@ -72,9 +66,9 @@ object ShellLauncher {
                 if (!isOnWifi(context)) return Result.NeedsWifi
                 enableWirelessDebugging(context)
                 if (!adb.autoConnect(context, CONNECT_TIMEOUT_MS)) {
-                    return Result.Failed("Wireless debugging not reachable (is it on and is Wi-Fi connected?)")
+                    return Result.Failed("Wireless debugging not reachable (toggle it OFF→ON)")
                 }
-                switchToTcpMode(context, adb)
+                // Do NOT call switchToTcpMode(): Xiaomi HyperOS drops adbd and wastes ~60s.
             }
             grantSelfPermissions(adb)
             // Re-check before killing: never restart an already-healthy CallAudio server
