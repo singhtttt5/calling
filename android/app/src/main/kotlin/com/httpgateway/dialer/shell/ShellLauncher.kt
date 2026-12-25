@@ -82,13 +82,21 @@ object ShellLauncher {
                 }
             }
             client.exit() // a stale server from an older install still holds the port
-            shell(adb, launchCommand(context, client))
-            repeat(25) {
-                if (client.ping(400) != null) return Result.Running
+            Thread.sleep(300)
+            val launchOut = runCatching { shell(adb, launchCommand(context, client)) }.getOrNull().orEmpty().trim()
+            repeat(40) {
+                if (client.ping(500) != null) return Result.Running
                 Thread.sleep(250)
             }
-            val errLog = runCatching { shell(adb, "tail -n 5 /data/local/tmp/openline_shell.log") }.getOrNull().orEmpty().trim()
-            val reason = if (errLog.isNotBlank()) "shell server did not start: $errLog" else "shell server did not start"
+            val diag = runCatching {
+                shell(
+                    adb,
+                    "echo LOG:; tail -n 5 /data/local/tmp/openline_shell.log 2>&1; " +
+                        "echo LC:; logcat -d -t 30 -s HttpGatewayShell:V AndroidRuntime:E 2>&1 | tail -n 6",
+                )
+            }.getOrNull().orEmpty().trim()
+            val detail = listOf(launchOut, diag).filter { it.isNotBlank() }.joinToString(" | ")
+            val reason = if (detail.isNotBlank()) "shell server did not start: $detail" else "shell server did not start (no log)"
             Result.Failed(reason)
         } catch (e: io.github.muntashirakon.adb.AdbPairingRequiredException) {
             prefs(context).edit().putBoolean(KEY_PAIRED, false).apply()
@@ -103,11 +111,11 @@ object ShellLauncher {
     private fun launchCommand(context: Context, client: ShellClient): String {
         val apk = context.applicationInfo.sourceDir
         val main = ShellServerMain::class.java.name
-        // Anchor with `^` ONLY on the nice-name: NEVER use `pkill -f` with the class name in
-        // the same `sh -c` command, because it matches and SIGKILLs the launching shell itself!
-        return "pkill -9 -f '^$PROCESS_NAME' 2>/dev/null || true; sleep 0.2; rm -f /data/local/tmp/openline_shell.log; " +
+        // Never run `pkill -f` in the same shell command; client.exit() already stops the old server.
+        // Write a marker line first so we always know if app_process was reached.
+        return "echo BOOT > /data/local/tmp/openline_shell.log; " +
             "CLASSPATH='$apk' setsid app_process /system/bin --nice-name=$PROCESS_NAME $main " +
-            "${client.port} '${client.token}' ${client.version} </dev/null >/data/local/tmp/openline_shell.log 2>&1 &"
+            "${client.port} '${client.token}' ${client.version} </dev/null >>/data/local/tmp/openline_shell.log 2>&1 &"
     }
 
     /** adbd in classic TCP mode, reachable over loopback on any network. */

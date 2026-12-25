@@ -308,7 +308,7 @@ class DialerActivity : Activity() {
                 needsWifi = result == ShellLauncher.Result.NeedsWifi
                 renderAudioStep()
                 if (result is ShellLauncher.Result.Failed) {
-                    stepAudio.status.text = result.reason.take(90)
+                    stepAudio.status.text = result.reason.take(280)
                 }
                 if (needsWifi && !wifiPromptShown) showWifiRequired()
             }
