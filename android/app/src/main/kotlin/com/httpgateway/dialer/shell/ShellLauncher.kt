@@ -79,6 +79,14 @@ object ShellLauncher {
             grantSelfPermissions(adb)
             // Re-check before killing: never restart an already-healthy CallAudio server
             if (client.isRunning()) return Result.Running
+            // Also check process list so we don't kill a briefly busy ShellServerMain
+            val alive = runCatching { shell(adb, "pgrep -f 'ShellServerMain' || true") }.getOrNull().orEmpty().trim()
+            if (alive.isNotBlank()) {
+                repeat(10) {
+                    if (client.isRunning()) return Result.Running
+                    Thread.sleep(250)
+                }
+            }
             client.exit() // a stale server from an older install still holds the port
             shell(adb, launchCommand(context, client))
             repeat(45) {

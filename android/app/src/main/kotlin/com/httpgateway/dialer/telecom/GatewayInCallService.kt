@@ -1,7 +1,10 @@
 package com.httpgateway.dialer.telecom
 
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
@@ -17,6 +20,22 @@ class GatewayInCallService : InCallService() {
     }
 
     private val callbacks = mutableMapOf<Call, Call.Callback>()
+    private val muteHandler = Handler(Looper.getMainLooper())
+
+    private fun setHostMicMuted(muted: Boolean) {
+        runCatching { setMuted(muted) }
+            .onFailure { Log.w(TAG, "InCallService.setMuted($muted) failed", it) }
+        runCatching {
+            val am = getSystemService(AudioManager::class.java)
+            am?.isMicrophoneMute = muted
+        }.onFailure { Log.w(TAG, "AudioManager.isMicrophoneMute=$muted failed", it) }
+    }
+
+    private fun enforceHostMicMuted() {
+        setHostMicMuted(true)
+        muteHandler.postDelayed({ setHostMicMuted(true) }, 400L)
+        muteHandler.postDelayed({ setHostMicMuted(true) }, 1_200L)
+    }
 
     override fun onCallAdded(call: Call) {
         super.onCallAdded(call)
@@ -45,7 +64,8 @@ class GatewayInCallService : InCallService() {
         val callId = CallRegistry.callIdFor(call)
         callbacks.remove(call)?.let(call::unregisterCallback)
         if (callId != null) {
-            runCatching { setMuted(false) }
+            muteHandler.removeCallbacksAndMessages(null)
+            setHostMicMuted(false)
             CallAudioBridge.onCallEnded(callId)
             GatewayRuntime.emitCallRemoved(callId, call)
         }
@@ -60,21 +80,23 @@ class GatewayInCallService : InCallService() {
      */
     private fun syncCallAudio(callId: String, call: Call) {
         when (CallRegistry.androidState(call)) {
+            Call.STATE_DIALING -> {
+                enforceHostMicMuted()
+            }
             Call.STATE_ACTIVE -> {
-                // Mute host phone physical mic so only AI audio goes to the customer
-                runCatching { setMuted(true) }
-                    .onFailure { Log.w(TAG, "setMuted(true) failed for $callId", it) }
+                enforceHostMicMuted()
                 val routed = runCatching { enterBackgroundAudioProcessing(call) }
                     .onFailure { Log.w(TAG, "background audio processing refused for $callId", it) }
                     .isSuccess
                 if (!routed) CallAudioBridge.onCallActive(callId)
             }
             Call.STATE_AUDIO_PROCESSING -> {
-                runCatching { setMuted(true) }
+                enforceHostMicMuted()
                 CallAudioBridge.onCallActive(callId)
             }
             Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> {
-                runCatching { setMuted(false) }
+                muteHandler.removeCallbacksAndMessages(null)
+                setHostMicMuted(false)
                 CallAudioBridge.onCallEnded(callId)
             }
         }
